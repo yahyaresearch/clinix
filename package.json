@@ -1,0 +1,14 @@
+{
+  "name": "clinix",
+  "version": "0.1.0",
+  "description": "Hospital management core: bed state machine, lab critical-value flagging, and pharmacy dispensing",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}
+
