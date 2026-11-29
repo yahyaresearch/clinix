@@ -114,3 +114,205 @@ export interface ClinicalAuditRecord {
   recordedAt: string;
 }
 
+export type ClinicalRole =
+  | 'ADMIN'
+  | 'PHYSICIAN'
+  | 'NURSE'
+  | 'PHARMACIST'
+  | 'PATHOLOGIST'
+  | 'BILLING'
+  | 'RECEPTION';
+
+export type ClinicalPermission =
+  | 'patients:read'
+  | 'patients:write'
+  | 'beds:read'
+  | 'beds:admit'
+  | 'beds:transfer'
+  | 'beds:discharge'
+  | 'beds:sanitize'
+  | 'vitals:read'
+  | 'vitals:record'
+  | 'labs:read'
+  | 'labs:record'
+  | 'pharmacy:read'
+  | 'pharmacy:dispense'
+  | 'mar:read'
+  | 'mar:schedule'
+  | 'mar:administer'
+  | 'appointments:read'
+  | 'appointments:book'
+  | 'appointments:emergency_override'
+  | 'claims:read'
+  | 'claims:scrub'
+  | 'audit:read';
+
+export interface ActorContext {
+  actorId: string;
+  role: ClinicalRole;
+}
+
+export type AvpuState = 'A' | 'C' | 'V' | 'P' | 'U';
+
+export type News2EscalationTier = 'LOW' | 'LOW_MEDIUM' | 'MEDIUM' | 'HIGH_EMERGENCY';
+
+export interface VitalSignsInput {
+  patientId: string;
+  admissionId?: string | null;
+  respiratoryRate: number;
+  spo2Pct: number;
+  supplementalO2: boolean;
+  hypercapnicScale2?: boolean;
+  systolicBp: number;
+  pulseBpm: number;
+  consciousnessAvpu: AvpuState;
+  temperatureC: number;
+  recordedBy: string;
+  recordedAtIso: string;
+}
+
+export interface VitalSignsRecord {
+  id: string;
+  patientId: string;
+  admissionId: string | null;
+  respiratoryRate: number;
+  spo2Pct: number;
+  supplementalO2: boolean;
+  hypercapnicScale2: boolean;
+  systolicBp: number;
+  pulseBpm: number;
+  consciousnessAvpu: AvpuState;
+  temperatureC: number;
+  recordedBy: string;
+  recordedAt: string;
+}
+
+export interface News2ParameterBreakdown {
+  respiratoryRate: number;
+  spo2: number;
+  supplementalO2: number;
+  systolicBp: number;
+  pulse: number;
+  consciousness: number;
+  temperature: number;
+}
+
+export interface TriageAssessmentRecord {
+  id: string;
+  patientId: string;
+  vitalSignsId: string;
+  news2Score: number;
+  maxSingleParamScore: number;
+  escalationTier: News2EscalationTier;
+  clinicalResponseNote: string;
+  assessedBy: string;
+  assessedAt: string;
+  breakdown?: News2ParameterBreakdown;
+}
+
+export type MarRoute = 'PO' | 'IV' | 'IM' | 'SC' | 'TOPICAL' | 'INH';
+export type MarStatus = 'SCHEDULED' | 'ADMINISTERED' | 'LATE' | 'MISSED' | 'HELD' | 'REFUSED';
+
+export interface MarAdministrationRecord {
+  id: string;
+  prescriptionId: string | null;
+  patientId: string;
+  drugCode: string;
+  doseLabel: string;
+  route: MarRoute;
+  expectedBatchNumber: string | null;
+  scheduledAt: string;
+  administeredAt: string | null;
+  status: MarStatus;
+  barcodeScanned: string | null;
+  nurseId: string | null;
+  notes: string;
+}
+
+export interface DoctorScheduleRecord {
+  id: string;
+  clinicianId: string;
+  clinicianName: string;
+  department: string;
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+  slotMinutes: number;
+  bufferMinutes: number;
+  active: boolean;
+}
+
+export type AppointmentPriority = 'ROUTINE' | 'URGENT' | 'EMERGENCY';
+export type AppointmentStatus = 'BOOKED' | 'COMPLETED' | 'CANCELLED' | 'DISPLACED' | 'REBOOKED';
+
+export interface AppointmentRecord {
+  id: string;
+  patientId: string;
+  clinicianId: string;
+  department: string;
+  startAt: string;
+  endAt: string;
+  priority: AppointmentPriority;
+  status: AppointmentStatus;
+  displacedByAppointmentId: string | null;
+  reason: string;
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface RebookingQueueItem {
+  id: string;
+  displacedAppointmentId: string;
+  patientId: string;
+  originalClinicianId: string;
+  priorityRank: number;
+  status: 'PENDING' | 'REBOOKED' | 'RESOLVED';
+  rebookedAppointmentId: string | null;
+  createdAt: string;
+  resolvedAt: string | null;
+}
+
+export type ClaimScrubStatus = 'DRAFT' | 'CLEAN' | 'NEEDS_REVIEW' | 'REJECTED' | 'SUBMITTED';
+
+export interface ClaimScrubIssue {
+  code: string;
+  severity: 'ERROR' | 'WARNING' | 'INFO';
+  field: string;
+  message: string;
+  deductionPoints: number;
+}
+
+export interface InsuranceClaimRecord {
+  id: string;
+  patientId: string;
+  admissionId: string | null;
+  payerCode: string;
+  serviceDate: string;
+  primaryIcd10: string;
+  secondaryIcd10: string[];
+  cptCodes: string[];
+  billedAmountMinor: number;
+  allowedAmountMinor: number;
+  cleanClaimScore: number;
+  scrubStatus: ClaimScrubStatus;
+  scrubIssues: ClaimScrubIssue[];
+  duplicateFingerprint: string;
+  submittedBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PrescriptionRecord {
+  id: string;
+  patientId: string;
+  drugCode: string;
+  batchId: string;
+  qtyDispensed: number;
+  totalChargeMinor: number;
+  insurerShareMinor: number;
+  patientShareMinor: number;
+  prescribedBy: string;
+  dispensedAt: string;
+}
+
+

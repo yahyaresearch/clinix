@@ -14,6 +14,7 @@ import type {
   LabReferenceRange,
   PatientRecord,
   PharmacyBatchRecord,
+  PrescriptionRecord,
 } from './types.ts';
 
 /**
@@ -36,6 +37,10 @@ export class ClinixStorage {
 
   public close(): void {
     this.db.close();
+  }
+
+  public getDatabase(): DatabaseSync {
+    return this.db;
   }
 
   public transaction<T>(fn: () => T): T {
@@ -488,6 +493,89 @@ export class ClinixStorage {
       resourceId: String(r.resource_id),
       detailsJson: String(r.details_json),
       recordedAt: String(r.recorded_at),
+    }));
+  }
+
+  public listPatients(): PatientRecord[] {
+    const rows = this.db
+      .prepare('SELECT id, mrn, full_name, date_of_birth, biological_sex, allergies_json, insurance_deductible_remaining_minor, insurance_copay_bps, created_at FROM patients ORDER BY full_name ASC')
+      .all() as Record<string, unknown>[];
+    return rows.map((r) => ({
+      id: String(r.id), mrn: String(r.mrn), fullName: String(r.full_name), dateOfBirth: String(r.date_of_birth),
+      biologicalSex: r.biological_sex as BiologicalSex, allergies: JSON.parse(String(r.allergies_json)) as string[],
+      insuranceDeductibleRemainingMinor: Number(r.insurance_deductible_remaining_minor),
+      insuranceCopayBps: Number(r.insurance_copay_bps), createdAt: String(r.created_at),
+    }));
+  }
+
+  public listBeds(): BedRecord[] {
+    const rows = this.db
+      .prepare('SELECT id, ward_code, bed_number, care_tier, hourly_rate_minor, status, current_admission_id FROM beds ORDER BY ward_code ASC, bed_number ASC')
+      .all() as Record<string, unknown>[];
+    return rows.map((r) => ({
+      id: String(r.id), wardCode: String(r.ward_code), bedNumber: String(r.bed_number),
+      careTier: r.care_tier as CareTier, hourlyRateMinor: Number(r.hourly_rate_minor),
+      status: r.status as BedStatus, currentAdmissionId: r.current_admission_id ? String(r.current_admission_id) : null,
+    }));
+  }
+
+  public listAdmissions(statusFilter?: 'ACTIVE' | 'DISCHARGED'): AdmissionRecord[] {
+    const sql = statusFilter
+      ? 'SELECT id, patient_id, bed_id, admitted_at, discharged_at, status, attending_clinician_id FROM admissions WHERE status = ? ORDER BY admitted_at DESC'
+      : 'SELECT id, patient_id, bed_id, admitted_at, discharged_at, status, attending_clinician_id FROM admissions ORDER BY admitted_at DESC';
+    const rows = (statusFilter ? this.db.prepare(sql).all(statusFilter) : this.db.prepare(sql).all()) as Record<string, unknown>[];
+    return rows.map((r) => ({
+      id: String(r.id), patientId: String(r.patient_id), bedId: String(r.bed_id),
+      admittedAt: String(r.admitted_at), dischargedAt: r.discharged_at ? String(r.discharged_at) : null,
+      status: r.status as 'ACTIVE' | 'DISCHARGED', attendingClinicianId: String(r.attending_clinician_id),
+    }));
+  }
+
+  public listLabObservations(patientId?: string, limit = 100): LabObservationRecord[] {
+    const rows = (patientId
+      ? this.db.prepare('SELECT id, patient_id, analyte_code, measured_value, unit, flag, delta_alert, observed_at, verified_by FROM lab_observations WHERE patient_id = ? ORDER BY observed_at DESC LIMIT ?').all(patientId, limit)
+      : this.db.prepare('SELECT id, patient_id, analyte_code, measured_value, unit, flag, delta_alert, observed_at, verified_by FROM lab_observations ORDER BY observed_at DESC LIMIT ?').all(limit)
+    ) as Record<string, unknown>[];
+    return rows.map((r) => ({
+      id: String(r.id), patientId: String(r.patient_id), analyteCode: String(r.analyte_code),
+      measuredValue: Number(r.measured_value), unit: String(r.unit), flag: r.flag as LabFlag,
+      deltaAlert: Number(r.delta_alert) === 1, observedAt: String(r.observed_at), verifiedBy: String(r.verified_by),
+    }));
+  }
+
+  public listAllPharmacyBatches(): PharmacyBatchRecord[] {
+    const rows = this.db
+      .prepare('SELECT id, drug_code, drug_name, batch_number, expires_on, qty_on_hand, unit_price_minor FROM pharmacy_batches ORDER BY drug_code ASC, expires_on ASC')
+      .all() as Record<string, unknown>[];
+    return rows.map((r) => ({
+      id: String(r.id), drugCode: String(r.drug_code), drugName: String(r.drug_name),
+      batchNumber: String(r.batch_number), expiresOn: String(r.expires_on),
+      qtyOnHand: Number(r.qty_on_hand), unitPriceMinor: Number(r.unit_price_minor),
+    }));
+  }
+
+  public listPrescriptions(patientId?: string): PrescriptionRecord[] {
+    const rows = (patientId
+      ? this.db.prepare('SELECT id, patient_id, drug_code, batch_id, qty_dispensed, total_charge_minor, insurer_share_minor, patient_share_minor, prescribed_by, dispensed_at FROM prescriptions WHERE patient_id = ? ORDER BY dispensed_at DESC').all(patientId)
+      : this.db.prepare('SELECT id, patient_id, drug_code, batch_id, qty_dispensed, total_charge_minor, insurer_share_minor, patient_share_minor, prescribed_by, dispensed_at FROM prescriptions ORDER BY dispensed_at DESC LIMIT 100').all()
+    ) as Record<string, unknown>[];
+    return rows.map((r) => ({
+      id: String(r.id), patientId: String(r.patient_id), drugCode: String(r.drug_code),
+      batchId: String(r.batch_id), qtyDispensed: Number(r.qty_dispensed),
+      totalChargeMinor: Number(r.total_charge_minor), insurerShareMinor: Number(r.insurer_share_minor),
+      patientShareMinor: Number(r.patient_share_minor), prescribedBy: String(r.prescribed_by), dispensedAt: String(r.dispensed_at),
+    }));
+  }
+
+  public listRecentAuditEvents(limit = 100): ClinicalAuditRecord[] {
+    const rows = this.db
+      .prepare('SELECT seq, event_id, patient_id, actor_id, actor_role, action, resource_type, resource_id, details_json, recorded_at FROM clinical_audit_log ORDER BY seq DESC LIMIT ?')
+      .all(limit) as Record<string, unknown>[];
+    return rows.map((r) => ({
+      seq: Number(r.seq), eventId: String(r.event_id), patientId: r.patient_id ? String(r.patient_id) : null,
+      actorId: String(r.actor_id), actorRole: String(r.actor_role), action: String(r.action),
+      resourceType: String(r.resource_type), resourceId: String(r.resource_id),
+      detailsJson: String(r.details_json), recordedAt: String(r.recorded_at),
     }));
   }
 }
