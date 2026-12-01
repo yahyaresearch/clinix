@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clinix HMIS — Clinical &amp; Lab/Pharmacy Portal</title>
+  <link rel="stylesheet" href="/clinical.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Clinix MedCore HMIS</h1>
+          <p class="brand-subtitle">RBAC Policy-Guarded Clinical, Lab, e-MAR &amp; Claims Portal</p>
+        </div>
+      </div>
+
+      <div class="rbac-controls">
+        <label class="control-field">
+          <span>Active Role</span>
+          <select id="role-select" aria-label="Clinical RBAC Role">
+            <option value="ADMIN">ADMIN (Full Access)</option>
+            <option value="PHYSICIAN">PHYSICIAN</option>
+            <option value="NURSE">NURSE</option>
+            <option value="PHARMACIST">PHARMACIST</option>
+            <option value="PATHOLOGIST">PATHOLOGIST</option>
+            <option value="BILLING">BILLING</option>
+            <option value="RECEPTION">RECEPTION</option>
+          </select>
+        </label>
+
+        <label class="control-field">
+          <span>Actor ID</span>
+          <input id="actor-id-input" type="text" value="dr-santos" aria-label="Actor Identifier" />
+        </label>
+
+        <button id="refresh-btn" class="btn btn-secondary" type="button">Sync Portal</button>
+      </div>
+    </header>
+
+    <section class="kpi-strip" id="kpi-strip" aria-label="Hospital Operational Metrics">
+      <div class="kpi-card">
+        <span class="kpi-label">Bed Occupancy</span>
+        <strong class="kpi-value" id="kpi-beds">0 / 0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">High-Risk NEWS2</span>
+        <strong class="kpi-value kpi-crimson" id="kpi-news2">0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Critical Labs</span>
+        <strong class="kpi-value kpi-crimson" id="kpi-labs">0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Pending e-MAR</span>
+        <strong class="kpi-value kpi-teal" id="kpi-mar">0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Claims Queue</span>
+        <strong class="kpi-value" id="kpi-claims">0</strong>
+      </div>
+    </section>
+
+    <div id="alert-banner" class="alert-banner hidden" role="alert"></div>
+
+    <nav class="tab-nav tab-bar" aria-label="Clinical Modules">
+      <button class="tab-btn active" data-tab="beds-triage" type="button">
+        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v11m0-4h18m0 4v-8a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2"/><path d="M7 10V7a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v3"/></svg>
+        Beds &amp; NEWS2 Triage
+      </button>
+      <button class="tab-btn" data-tab="labs" type="button">
+        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6m-5 0v5l-4 9a2 2 0 0 0 1.8 2.9h8.4A2 2 0 0 0 18 17l-4-9V3"/></svg>
+        Lab Diagnostics
+      </button>
+      <button class="tab-btn" data-tab="pharmacy-mar" type="button">
+        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>
+        Pharmacy &amp; e-MAR
+      </button>
+      <button class="tab-btn" data-tab="appointments-claims" type="button">
+        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        Appointments &amp; Claims
+      </button>
+      <button class="tab-btn" data-tab="crud-directory" type="button">
+        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5"/><path d="M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/></svg>
+        CRUD Directory
+      </button>
+      <button class="tab-btn" data-tab="audit" type="button">
+        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>
+        PHI Audit Trail
+      </button>
+    </nav>
+
+    <main class="portal-main">
+      <section id="tab-beds-triage" class="tab-panel active"></section>
+      <section id="tab-labs" class="tab-panel"></section>
+      <section id="tab-pharmacy-mar" class="tab-panel"></section>
+      <section id="tab-crud-directory" class="tab-panel"></section>
+
+      <section id="tab-appointments-claims" class="tab-panel">
+        <div class="grid-two-col">
+          <div class="panel-card">
+            <div class="panel-header">
+              <h2>Outpatient &amp; Emergency Appointment Scheduler</h2>
+              <span class="badge badge-teal">Buffer &amp; Preemption Enforced</span>
+            </div>
+            <form id="appointment-form" class="clinical-form">
+              <div class="form-row">
+                <label>Patient
+                  <select name="patientId" id="appt-patient-select"></select>
+                </label>
+                <label>Clinician
+                  <select name="clinicianId" id="appt-clinician-select">
+                    <option value="dr-santos">Dr. Elena Santos (Cardiology)</option>
+                    <option value="dr-kapoor">Dr. Dev Kapoor (Internal Med)</option>
+                  </select>
+                </label>
+              </div>
+              <div class="form-row">
+                <label>Start ISO (UTC)
+                  <input name="startAtIso" type="text" value="2026-11-30T09:00:00Z" required />
+                </label>
+                <label>End ISO (UTC)
+                  <input name="endAtIso" type="text" value="2026-11-30T09:20:00Z" required />
+                </label>
+              </div>
+              <div class="form-row">
+                <label>Priority
+                  <select name="priority">
+                    <option value="ROUTINE">ROUTINE</option>
+                    <option value="URGENT">URGENT</option>
+                    <option value="EMERGENCY">EMERGENCY</option>
+                  </select>
+                </label>
+                <label class="checkbox-inline">
+                  <input name="allowEmergencyPreemption" type="checkbox" />
+                  <span>Emergency Preemption Override</span>
+                </label>
+              </div>
+              <label>Clinical Reason
+                <input name="reason" type="text" value="Acute chest pain triage consult" required />
+              </label>
+              <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Book Appointment</button>
+                <button class="btn btn-secondary" id="rebook-queue-btn" type="button">Process Rebooking Queue</button>
+              </div>
+            </form>
+
+            <h3 class="subhead">Scheduled &amp; Displaced Appointments</h3>
+            <div class="table-wrap">
+              <table class="data-table" id="appointments-table">
+                <thead>
+                  <tr>
+                    <th>Patient</th>
+                    <th>Clinician</th>
+                    <th>Window (UTC)</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <h2>Insurance Claim Pre-Submission Scrubber</h2>
+              <span class="badge badge-blue">ICD-10 / CPT / NCCI</span>
+            </div>
+            <form id="claim-form" class="clinical-form">
+              <div class="form-row">
+                <label>Patient
+                  <select name="patientId" id="claim-patient-select"></select>
+                </label>
+                <label>Payer Code
+                  <input name="payerCode" type="text" value="BCBS-PPO" required />
+                </label>
+              </div>
+              <div class="form-row">
+                <label>Service Date
+                  <input name="serviceDate" type="date" value="2026-11-29" required />
+                </label>
+                <label>Primary ICD-10
+                  <input name="primaryIcd10" type="text" value="I21.4" required />
+                </label>
+              </div>
+              <div class="form-row">
+                <label>CPT Codes (comma-sep)
+                  <input name="cptCodes" type="text" value="99291" required />
+                </label>
+                <label>Billed (minor cents)
+                  <input name="billedAmountMinor" type="number" min="100" value="145000" required />
+                </label>
+              </div>
+              <button class="btn btn-primary" type="submit">Run Claim Scrubber</button>
+            </form>
+
+            <h3 class="subhead">Scrubbed Claims</h3>
+            <div class="table-wrap">
+              <table class="data-table" id="claims-table">
+                <thead>
+                  <tr>
+                    <th>Patient</th>
+                    <th>Payer / ICD-10</th>
+                    <th>CPTs</th>
+                    <th>Score</th>
+                    <th>Status &amp; Issues</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-audit" class="tab-panel">
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2>HIPAA PHI Clinical Audit Interceptor</h2>
+              <p class="muted-text">Immutable sequence of RBAC checks, PHI reads, triage alerts, and medication actions.</p>
+            </div>
+            <div class="audit-filter">
+              <select id="audit-patient-select" aria-label="Filter Audit by Patient">
+                <option value="all">All Recent Hospital Events</option>
+              </select>
+              <button id="load-audit-btn" class="btn btn-primary" type="button">Inspect Audit Log</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="audit-table">
+              <thead>
+                <tr>
+                  <th>Seq</th>
+                  <th>Timestamp</th>
+                  <th>Actor / Role</th>
+                  <th>Action</th>
+                  <th>Resource</th>
+                  <th>Details</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="/components/crud_views.js"></script>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
