@@ -1,14 +1,16 @@
 {
   "name": "clinix",
-  "version": "0.1.0",
-  "description": "Hospital management core: bed state machine, lab critical-value flagging, and pharmacy dispensing",
+  "version": "1.0.0",
+  "description": "RBAC Policy-Guarded Clinical HMIS, NEWS2 Triage, e-MAR, Lab/Pharmacy & Claims Portal",
   "type": "module",
+  "main": "src/bootstrap.ts",
   "scripts": {
+    "start": "node src/bootstrap.ts",
     "test": "node --test tests/*.test.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "electron": "electron electron/main.cjs"
   },
   "engines": {
     "node": ">=24.0.0"
   }
 }
-
